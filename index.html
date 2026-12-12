@@ -345,6 +345,26 @@
       padding-right: 4px;
     }
 
+    .room-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .room-group + .room-group {
+      margin-top: 10px;
+    }
+
+    .room-header {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      padding: 4px 2px;
+      border-bottom: 1px solid var(--border);
+    }
+
     .chore-row {
       display: flex;
       align-items: center;
@@ -386,16 +406,6 @@
       accent-color: var(--primary);
       cursor: pointer;
       flex-shrink: 0;
-    }
-
-    .room-tag {
-      font-size: 0.74rem;
-      font-weight: 700;
-      background: var(--bg);
-      color: var(--text);
-      padding: 2px 8px;
-      border-radius: 6px;
-      white-space: nowrap;
     }
 
     .chore-name {
@@ -565,7 +575,7 @@
 
       <!-- Room Filter -->
       <div class="filter-section">
-        <label class="field-label">Room Filter</label>
+        <label class="field-label">Room Filter (Select One or More)</label>
         <div id="room-bar" class="chip-bar" aria-label="Filter by room"></div>
       </div>
 
@@ -635,7 +645,7 @@
 
     let allChores = [];
     let selectedSet = new Set();
-    let activeRoom = 'All';
+    let selectedRooms = new Set(); // Empty set = All rooms
     let maxMinutesFilter = 0; // 0 = All Times
     let actionType = 'Completed';
     let hideDone = true; // Default to hiding done chores (showing pending only)
@@ -657,14 +667,28 @@
       return 4; // Done / No Action Needed at the bottom
     }
 
-    function sortChoresOverdueTop(list) {
+    function getItemInterval(item) {
+      if (typeof item.interval === 'number' && !Number.isNaN(item.interval)) return item.interval;
+      if (typeof item.targetInterval === 'number' && !Number.isNaN(item.targetInterval)) return item.targetInterval;
+      if (typeof item.estMinutes === 'number' && !Number.isNaN(item.estMinutes)) return item.estMinutes;
+      return 0;
+    }
+
+    // Matches Google Form sort: 1. Room (A-Z), 2. Status urgency, 3. Interval (ascending)
+    function sortChoresFormStyle(list) {
       return [...list].sort((a, b) => {
+        const roomA = String(a.room || '');
+        const roomB = String(b.room || '');
+        const roomDiff = roomA.localeCompare(roomB);
+        if (roomDiff !== 0) return roomDiff;
+
         const rankDiff = getStatusRank(a.status) - getStatusRank(b.status);
         if (rankDiff !== 0) return rankDiff;
-        const aDays = typeof a.daysLeft === 'number' ? a.daysLeft : 9999;
-        const bDays = typeof b.daysLeft === 'number' ? b.daysLeft : 9999;
-        if (aDays !== bDays) return aDays - bDays;
-        return a.chore.localeCompare(b.chore);
+
+        const intDiff = getItemInterval(a) - getItemInterval(b);
+        if (intDiff !== 0) return intDiff;
+
+        return String(a.chore || '').localeCompare(String(b.chore || ''));
       });
     }
 
@@ -689,7 +713,7 @@
           status: stripEmojis(c.status) || 'Overdue',
           estMinutes: Number(c.estMinutes) || 10
         }));
-        allChores = sortChoresOverdueTop(cleaned);
+        allChores = sortChoresFormStyle(cleaned);
         const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         syncEl.textContent = `Live from Google Sheets · Updated ${timeStr} (${allChores.length} active chores)`;
         if (showNotice) setFeedback('Synced latest chores and statuses from sheet.', 'ok');
@@ -734,20 +758,38 @@
     function renderRooms() {
       const uniqueRooms = [...new Set(allChores.map(c => c.room).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b));
-      const rooms = ['All', ...uniqueRooms];
+      const allActive = selectedRooms.size === 0;
       const bar = document.getElementById('room-bar');
-      bar.innerHTML = rooms.map(room => `
+
+      const allChip = `
         <button
           type="button"
-          class="chip ${room === activeRoom ? 'active' : ''}"
+          class="chip ${allActive ? 'active' : ''}"
+          onclick="selectRoom('All')"
+        >All</button>
+      `;
+
+      const roomChips = uniqueRooms.map(room => `
+        <button
+          type="button"
+          class="chip ${selectedRooms.has(room) ? 'active' : ''}"
           onclick="selectRoom('${room.replace(/'/g, "\\'")}')"
         >${room}</button>
       `).join('');
+
+      bar.innerHTML = allChip + roomChips;
     }
 
     function selectRoom(room) {
-      activeRoom = (activeRoom === room && room !== 'All') ? 'All' : room;
-      renderAll();
+      if (room === 'All') {
+        selectedRooms.clear();
+      } else if (selectedRooms.has(room)) {
+        selectedRooms.delete(room);
+      } else {
+        selectedRooms.add(room);
+      }
+      renderRooms();
+      renderChores();
     }
 
     function toggleSearchPanel() {
@@ -817,7 +859,7 @@
         const rank = getStatusRank(item.status);
         if (hideDone && rank === 4) return false;
         if (maxMinutesFilter > 0 && item.estMinutes > maxMinutesFilter) return false;
-        const matchesRoom = activeRoom === 'All' || item.room === activeRoom;
+        const matchesRoom = selectedRooms.size === 0 || selectedRooms.has(item.room);
         const matchesQuery = !q ||
           item.chore.toLowerCase().includes(q) ||
           item.room.toLowerCase().includes(q) ||
@@ -832,37 +874,56 @@
       return `${daysLeft}d left`;
     }
 
+    function renderChoreRow(item) {
+      const isChecked = selectedSet.has(item.id);
+      const rank = getStatusRank(item.status);
+      const daysLabel = showDaysLeft ? formatDaysLeft(item.daysLeft) : '';
+
+      return `
+        <div class="chore-row ${isChecked ? 'selected' : ''} ${rank === 4 ? 'is-done' : ''}" onclick="toggleChore('${item.id}')">
+          <div class="chore-left">
+            <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleChore('${item.id}')" />
+            <span class="chore-name">${item.chore}</span>
+          </div>
+          <div class="chore-meta">
+            ${showChoreTime ? `<span class="time-pill">${item.estMinutes}m</span>` : ''}
+            ${daysLabel ? `<span class="days-pill">${daysLabel}</span>` : ''}
+            <span class="status-tag tier-${rank}">${item.status}</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderChores() {
       const listEl = document.getElementById('chore-list');
-      const visible = getFilteredChores();
-      const showRoomPill = activeRoom === 'All';
+      const sortedVisible = sortChoresFormStyle(getFilteredChores());
 
-      if (visible.length === 0) {
+      if (sortedVisible.length === 0) {
         listEl.innerHTML = '<div style="color: var(--muted); padding: 12px;">No chores to display.</div>';
         updateSubmitLabel();
         return;
       }
 
-      listEl.innerHTML = visible.map(item => {
-        const isChecked = selectedSet.has(item.id);
-        const rank = getStatusRank(item.status);
-        const daysLabel = showDaysLeft ? formatDaysLeft(item.daysLeft) : '';
+      // Show room headers when All rooms or 2+ rooms are selected; omit when a single room is selected
+      const useRoomHeaders = selectedRooms.size !== 1;
 
-        return `
-          <div class="chore-row ${isChecked ? 'selected' : ''} ${rank === 4 ? 'is-done' : ''}" onclick="toggleChore('${item.id}')">
-            <div class="chore-left">
-              <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleChore('${item.id}')" />
-              ${showRoomPill ? `<span class="room-tag">${item.room}</span>` : ''}
-              <span class="chore-name">${item.chore}</span>
-            </div>
-            <div class="chore-meta">
-              ${showChoreTime ? `<span class="time-pill">${item.estMinutes}m</span>` : ''}
-              ${daysLabel ? `<span class="days-pill">${daysLabel}</span>` : ''}
-              <span class="status-tag tier-${rank}">${item.status}</span>
-            </div>
+      if (!useRoomHeaders) {
+        listEl.innerHTML = sortedVisible.map(renderChoreRow).join('');
+      } else {
+        const grouped = new Map();
+        for (const item of sortedVisible) {
+          const roomName = item.room || 'Other';
+          if (!grouped.has(roomName)) grouped.set(roomName, []);
+          grouped.get(roomName).push(item);
+        }
+
+        listEl.innerHTML = [...grouped.entries()].map(([roomName, items]) => `
+          <div class="room-group">
+            <div class="room-header">${roomName}</div>
+            ${items.map(renderChoreRow).join('')}
           </div>
-        `;
-      }).join('');
+        `).join('');
+      }
 
       updateSubmitLabel();
     }
