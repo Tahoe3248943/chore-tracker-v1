@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live Chore & Maintenance Logger</title>
+  <title>Chore Tracker</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -144,10 +144,10 @@
       border: 1px solid #334155;
     }
 
-    .seg-red { background: #ef4444; height: 100%; transition: width 0.3s ease; }
-    .seg-orange { background: #f97316; height: 100%; transition: width 0.3s ease; }
-    .seg-yellow { background: #eab308; height: 100%; transition: width 0.3s ease; }
     .seg-green { background: #10b981; height: 100%; transition: width 0.3s ease; }
+    .seg-yellow { background: #eab308; height: 100%; transition: width 0.3s ease; }
+    .seg-orange { background: #f97316; height: 100%; transition: width 0.3s ease; }
+    .seg-red { background: #ef4444; height: 100%; transition: width 0.3s ease; }
 
     .tier-legend {
       display: flex;
@@ -171,10 +171,10 @@
       display: inline-block;
     }
 
-    .dot-red { background: #ef4444; }
-    .dot-orange { background: #f97316; }
-    .dot-yellow { background: #eab308; }
     .dot-green { background: #10b981; }
+    .dot-yellow { background: #eab308; }
+    .dot-orange { background: #f97316; }
+    .dot-red { background: #ef4444; }
 
     main {
       padding: 20px 16px 48px;
@@ -260,6 +260,10 @@
       border-top: 1px solid var(--border);
     }
 
+    .hidden-panel {
+      display: none;
+    }
+
     .chip-bar {
       display: flex;
       flex-wrap: wrap;
@@ -301,7 +305,7 @@
     }
 
     .search-box {
-      flex: 1 1 220px;
+      margin-top: 12px;
     }
 
     .mini-actions {
@@ -332,56 +336,11 @@
       color: var(--primary);
     }
 
-    .room-bars-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-
-    .room-mini {
-      background: var(--subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 8px 10px;
-      cursor: pointer;
-    }
-
-    .room-mini:hover {
-      border-color: var(--border-strong);
-    }
-
-    .room-mini.active-room-card {
-      background: var(--primary-soft);
-      border-color: var(--primary);
-    }
-
-    .room-mini-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.78rem;
-      font-weight: 700;
-      margin-bottom: 5px;
-    }
-
-    .room-mini-track {
-      height: 6px;
-      background: #e2e8f0;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .room-mini-fill {
-      height: 100%;
-      background: var(--green);
-      transition: width 0.25s ease;
-    }
-
     .chore-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 480px;
+      max-height: 520px;
       overflow-y: auto;
       padding-right: 4px;
     }
@@ -466,8 +425,12 @@
 
     .days-pill {
       font-size: 0.74rem;
+      background: var(--subtle);
+      border: 1px solid var(--border-strong);
       color: var(--muted);
-      font-weight: 600;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
       white-space: nowrap;
     }
 
@@ -536,7 +499,7 @@
     <div class="wrap">
       <div class="header-row">
         <div>
-          <h1>Live Chore &amp; Maintenance Logger</h1>
+          <h1>Chore Tracker</h1>
           <p id="sync-status" class="subtitle">Connecting to Google Sheet...</p>
         </div>
         <div class="header-actions">
@@ -545,25 +508,25 @@
         </div>
       </div>
 
-      <!-- Unified Context-Aware Status Bar -->
+      <!-- Unified Context-Aware Status Bar (Green -> Yellow -> Orange -> Red) -->
       <div class="readiness-box">
         <div class="readiness-top">
-          <span id="scope-label" class="readiness-scope">Overall Up to Date</span>
-          <span id="score-readout" class="readiness-pct">0% (0/0 Upcoming + Done)</span>
+          <span id="scope-label" class="readiness-scope">Status</span>
+          <span id="score-readout" class="readiness-pct">0% Completed</span>
         </div>
 
         <div class="segmented-bar" aria-label="Status tier breakdown bar">
-          <div id="seg-red" class="seg-red" style="width: 0%;"></div>
-          <div id="seg-orange" class="seg-orange" style="width: 0%;"></div>
-          <div id="seg-yellow" class="seg-yellow" style="width: 0%;"></div>
           <div id="seg-green" class="seg-green" style="width: 0%;"></div>
+          <div id="seg-yellow" class="seg-yellow" style="width: 0%;"></div>
+          <div id="seg-orange" class="seg-orange" style="width: 0%;"></div>
+          <div id="seg-red" class="seg-red" style="width: 0%;"></div>
         </div>
 
         <div id="tier-legend" class="tier-legend">
-          <span class="legend-item"><span class="dot dot-red"></span> Overdue: 0</span>
-          <span class="legend-item"><span class="dot dot-orange"></span> Due: 0</span>
-          <span class="legend-item"><span class="dot dot-yellow"></span> Upcoming: 0</span>
           <span class="legend-item"><span class="dot dot-green"></span> Done: 0</span>
+          <span class="legend-item"><span class="dot dot-yellow"></span> Upcoming: 0</span>
+          <span class="legend-item"><span class="dot dot-orange"></span> Due: 0</span>
+          <span class="legend-item"><span class="dot dot-red"></span> Overdue: 0</span>
         </div>
       </div>
     </div>
@@ -600,8 +563,14 @@
         </div>
       </div>
 
-      <!-- Time Budget Filter -->
+      <!-- Room Filter -->
       <div class="filter-section">
+        <label class="field-label">Room Filter</label>
+        <div id="room-bar" class="chip-bar" aria-label="Filter by room"></div>
+      </div>
+
+      <!-- Collapsible Time Budget Filter -->
+      <div id="time-filter-panel" class="filter-section hidden-panel">
         <label class="field-label">Time Budget Filter (Max Minutes per Task)</label>
         <div id="time-bar" class="chip-bar" aria-label="Filter by time budget">
           <button type="button" class="chip time-active" data-max="0" onclick="selectTimeBudget(0)">All Times</button>
@@ -613,34 +582,29 @@
         </div>
       </div>
 
-      <!-- Room Filter -->
-      <div class="filter-section">
-        <label class="field-label">Room Filter</label>
-        <div id="room-bar" class="chip-bar" aria-label="Filter by room"></div>
+      <!-- Collapsible Search Input -->
+      <div id="search-panel" class="search-box hidden-panel">
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Search chore, room, or status..."
+          oninput="renderAll()"
+        />
       </div>
 
-      <!-- Search & Quick Actions -->
+      <!-- Toolbar & Toggle Buttons -->
       <div class="toolbar-row">
-        <div class="search-box">
-          <input
-            type="text"
-            id="search-input"
-            placeholder="Search chore, room, or status..."
-            oninput="renderAll()"
-          />
+        <div class="mini-actions">
+          <button type="button" id="toggle-search-btn" class="btn-link" onclick="toggleSearchPanel()">Search</button>
+          <button type="button" id="toggle-time-btn" class="btn-link" onclick="toggleTimePanel()">Time Budget</button>
+          <button type="button" id="toggle-days-btn" class="btn-link" onclick="toggleDaysLeft()">Days Left</button>
+          <button type="button" id="hide-done-btn" class="btn-link active-toggle" onclick="toggleHideDone()">Show Done Chores</button>
         </div>
         <div class="mini-actions">
-          <button type="button" id="hide-done-btn" class="btn-link" onclick="toggleHideDone()">Hide Done</button>
           <button type="button" class="btn-link" onclick="selectVisible(true)">Select Visible</button>
           <button type="button" class="btn-link" onclick="selectVisible(false)">Clear</button>
         </div>
       </div>
-    </section>
-
-    <!-- Room Up-to-Date Snapshot -->
-    <section class="card">
-      <strong style="font-size: 0.9rem;">Room Up-to-Date Snapshot (Upcoming + Done · Click a room to filter)</strong>
-      <div id="room-bars-grid" class="room-bars-grid"></div>
     </section>
 
     <!-- Ranked Chore Checklist -->
@@ -668,21 +632,15 @@
     // Paste your deployed Google Apps Script Web App (/exec) URL here
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbznPDsGcoy-xsRlYly3toNTrwWKVFKDqV8nSeN86_f69VZpF_eM6sWvb39VTOW5w5mFHg/exec';
 
-    const FALLBACK_CHORES = [
-      { id: 'f1', room: 'Kitchen', chore: 'Prepare Meals', daysLeft: -1.0, status: 'Overdue', estMinutes: 25 },
-      { id: 'f2', room: 'Dog', chore: 'Walk', daysLeft: -2.0, status: 'Overdue', estMinutes: 30 },
-      { id: 'f3', room: 'Dog', chore: 'Brush Teeth', daysLeft: -7.0, status: 'Overdue', estMinutes: 5 },
-      { id: 'f4', room: 'Kitchen', chore: 'Clean Kitchen Counters', daysLeft: 0.0, status: 'Due', estMinutes: 10 },
-      { id: 'f5', room: 'Bedroom - Master', chore: 'Change Bedsheets', daysLeft: 1.0, status: 'Upcoming', estMinutes: 15 },
-      { id: 'f6', room: 'Kitchen', chore: 'Empty Recycling', daysLeft: 6.0, status: 'Done', estMinutes: 5 }
-    ];
-
     let allChores = [];
     let selectedSet = new Set();
     let activeRoom = 'All';
     let maxMinutesFilter = 0; // 0 = All Times
     let actionType = 'Completed';
-    let hideDone = false;
+    let hideDone = true; // Default to hiding done chores (showing pending only)
+    let showSearch = false;
+    let showTimeFilter = false;
+    let showDaysLeft = false; // Default to hiding days left pills
     let recentSubmissions = [];
 
     function stripEmojis(str) {
@@ -711,8 +669,8 @@
     async function fetchLiveChores(showNotice = false) {
       const syncEl = document.getElementById('sync-status');
       if (!WEB_APP_URL || WEB_APP_URL.includes('YOUR_APPS_SCRIPT_WEB_APP_URL')) {
-        allChores = sortChoresOverdueTop(FALLBACK_CHORES);
-        syncEl.textContent = 'Using sample preview data (set WEB_APP_URL to pull live Google Sheet rows)';
+        allChores = [];
+        syncEl.textContent = 'Set WEB_APP_URL to pull live chores from Google Sheets';
         renderAll();
         return;
       }
@@ -735,8 +693,7 @@
         if (showNotice) setFeedback('Synced latest chores and statuses from sheet.', 'ok');
         renderAll();
       } catch (err) {
-        if (allChores.length === 0) allChores = sortChoresOverdueTop(FALLBACK_CHORES);
-        syncEl.textContent = `Live sync issue (${err.message}) — showing cached/sample list`;
+        syncEl.textContent = `Live sync issue (${err.message})`;
         if (showNotice) setFeedback(`Could not refresh live list: ${err.message}`, 'err');
         renderAll();
       }
@@ -759,49 +716,21 @@
       const pct = count > 0 ? Math.round((upToDateCount / count) * 100) : 0;
 
       document.getElementById('scope-label').textContent =
-        activeRoom === 'All' ? 'Overall Up to Date' : `${activeRoom} Up to Date`;
-      document.getElementById('score-readout').textContent =
-        `${pct}% (${upToDateCount}/${count} Upcoming + Done)`;
+        activeRoom === 'All' ? 'Status' : `${activeRoom} Status`;
+      document.getElementById('score-readout').textContent = `${pct}% Completed`;
 
-      document.getElementById('seg-red').style.width = `${(t1 / denom) * 100}%`;
-      document.getElementById('seg-orange').style.width = `${(t2 / denom) * 100}%`;
-      document.getElementById('seg-yellow').style.width = `${(t3 / denom) * 100}%`;
+      // Left-to-right: Green -> Yellow -> Orange -> Red
       document.getElementById('seg-green').style.width = `${(t4 / denom) * 100}%`;
+      document.getElementById('seg-yellow').style.width = `${(t3 / denom) * 100}%`;
+      document.getElementById('seg-orange').style.width = `${(t2 / denom) * 100}%`;
+      document.getElementById('seg-red').style.width = `${(t1 / denom) * 100}%`;
 
       document.getElementById('tier-legend').innerHTML = `
-        <span class="legend-item"><span class="dot dot-red"></span> Overdue: ${t1}</span>
-        <span class="legend-item"><span class="dot dot-orange"></span> Due: ${t2}</span>
-        <span class="legend-item"><span class="dot dot-yellow"></span> Upcoming: ${t3}</span>
         <span class="legend-item"><span class="dot dot-green"></span> Done: ${t4}</span>
+        <span class="legend-item"><span class="dot dot-yellow"></span> Upcoming: ${t3}</span>
+        <span class="legend-item"><span class="dot dot-orange"></span> Due: ${t2}</span>
+        <span class="legend-item"><span class="dot dot-red"></span> Overdue: ${t1}</span>
       `;
-    }
-
-    function renderRoomBars() {
-      const map = new Map();
-      allChores.forEach(c => {
-        if (!map.has(c.room)) map.set(c.room, { total: 0, upToDate: 0 });
-        const entry = map.get(c.room);
-        entry.total += 1;
-        const rank = getStatusRank(c.status);
-        if (rank === 3 || rank === 4) entry.upToDate += 1;
-      });
-
-      const grid = document.getElementById('room-bars-grid');
-      grid.innerHTML = Array.from(map.entries()).map(([room, { total, upToDate }]) => {
-        const pct = total > 0 ? Math.round((upToDate / total) * 100) : 0;
-        const isCurrent = room === activeRoom;
-        return `
-          <div class="room-mini ${isCurrent ? 'active-room-card' : ''}" onclick="selectRoom('${room.replace(/'/g, "\\'")}')">
-            <div class="room-mini-top">
-              <span>${room}</span>
-              <span>${upToDate}/${total} (${pct}%)</span>
-            </div>
-            <div class="room-mini-track">
-              <div class="room-mini-fill" style="width: ${pct}%;"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
     }
 
     function renderRooms() {
@@ -821,6 +750,38 @@
       renderAll();
     }
 
+    function toggleSearchPanel() {
+      showSearch = !showSearch;
+      const panel = document.getElementById('search-panel');
+      const btn = document.getElementById('toggle-search-btn');
+      panel.classList.toggle('hidden-panel', !showSearch);
+      btn.classList.toggle('active-toggle', showSearch);
+      if (showSearch) {
+        document.getElementById('search-input').focus();
+      } else {
+        document.getElementById('search-input').value = '';
+        renderChores();
+      }
+    }
+
+    function toggleTimePanel() {
+      showTimeFilter = !showTimeFilter;
+      const panel = document.getElementById('time-filter-panel');
+      const btn = document.getElementById('toggle-time-btn');
+      panel.classList.toggle('hidden-panel', !showTimeFilter);
+      btn.classList.toggle('active-toggle', showTimeFilter);
+      if (!showTimeFilter && maxMinutesFilter !== 0) {
+        selectTimeBudget(0);
+      }
+    }
+
+    function toggleDaysLeft() {
+      showDaysLeft = !showDaysLeft;
+      const btn = document.getElementById('toggle-days-btn');
+      btn.classList.toggle('active-toggle', showDaysLeft);
+      renderChores();
+    }
+
     function selectTimeBudget(maxMins) {
       maxMinutesFilter = maxMins;
       document.querySelectorAll('#time-bar .chip').forEach(btn => {
@@ -830,16 +791,21 @@
       renderChores();
     }
 
+    function syncHideDoneButton() {
+      const btn = document.getElementById('hide-done-btn');
+      if (!btn) return;
+      btn.textContent = hideDone ? 'Show Done Chores' : 'Hide Done Chores';
+      btn.classList.toggle('active-toggle', hideDone);
+    }
+
     function toggleHideDone() {
       hideDone = !hideDone;
-      const btn = document.getElementById('hide-done-btn');
-      btn.classList.toggle('active-toggle', hideDone);
-      btn.textContent = hideDone ? 'Showing Pending Only' : 'Hide Done';
+      syncHideDoneButton();
       renderChores();
     }
 
     function getFilteredChores() {
-      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const q = showSearch ? document.getElementById('search-input').value.trim().toLowerCase() : '';
       return allChores.filter(item => {
         const rank = getStatusRank(item.status);
         if (hideDone && rank === 4) return false;
@@ -853,12 +819,18 @@
       });
     }
 
+    function formatDaysLeft(daysLeft) {
+      if (typeof daysLeft !== 'number' || Number.isNaN(daysLeft)) return '';
+      if (daysLeft < 0) return `${Math.abs(daysLeft)}d late`;
+      return `${daysLeft}d left`;
+    }
+
     function renderChores() {
       const listEl = document.getElementById('chore-list');
       const visible = getFilteredChores();
 
       if (visible.length === 0) {
-        listEl.innerHTML = '<div style="color: var(--muted); padding: 12px;">No chores match the current filters.</div>';
+        listEl.innerHTML = '<div style="color: var(--muted); padding: 12px;">No chores to display.</div>';
         updateSubmitLabel();
         return;
       }
@@ -866,9 +838,7 @@
       listEl.innerHTML = visible.map(item => {
         const isChecked = selectedSet.has(item.id);
         const rank = getStatusRank(item.status);
-        const daysText = typeof item.daysLeft === 'number'
-          ? (item.daysLeft < 0 ? `${Math.abs(item.daysLeft)}d late` : `${item.daysLeft}d left`)
-          : '';
+        const daysLabel = showDaysLeft ? formatDaysLeft(item.daysLeft) : '';
 
         return `
           <div class="chore-row ${isChecked ? 'selected' : ''} ${rank === 4 ? 'is-done' : ''}" onclick="toggleChore('${item.id}')">
@@ -879,7 +849,7 @@
             </div>
             <div class="chore-meta">
               <span class="time-pill">${item.estMinutes}m</span>
-              ${daysText ? `<span class="days-pill">${daysText}</span>` : ''}
+              ${daysLabel ? `<span class="days-pill">${daysLabel}</span>` : ''}
               <span class="status-tag tier-${rank}">${item.status}</span>
             </div>
           </div>
@@ -985,7 +955,7 @@
     function renderAll() {
       renderStats();
       renderRooms();
-      renderRoomBars();
+      syncHideDoneButton();
       renderChores();
     }
 
