@@ -702,10 +702,7 @@
     }
 
     function renderStats() {
-      const scoped = activeRoom === 'All'
-        ? allChores
-        : allChores.filter(c => c.room === activeRoom);
-
+      const scoped = allChores;
       const count = scoped.length;
       const denom = count || 1;
 
@@ -715,10 +712,9 @@
       const t4 = scoped.filter(c => getStatusRank(c.status) === 4).length; // Done
 
       const upToDateCount = t3 + t4;
-      const pct = count > 0 ? Math.round((upToDateCount / count) * 100) : 0;
+      const pct = count > 0 ? ((upToDateCount / count) * 100).toFixed(1) : '0.0';
 
-      document.getElementById('scope-label').textContent =
-        activeRoom === 'All' ? 'Status' : `${activeRoom} Status`;
+      document.getElementById('scope-label').textContent = 'Status';
       document.getElementById('score-readout').textContent = `${pct}% Completed`;
 
       // Left-to-right: Green -> Yellow -> Orange -> Red
