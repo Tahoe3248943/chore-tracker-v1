@@ -569,7 +569,22 @@
         <div id="room-bar" class="chip-bar" aria-label="Filter by room"></div>
       </div>
 
-      <!-- Collapsible Time Budget Filter -->
+      <!-- Toolbar & Toggle Buttons -->
+      <div class="toolbar-row">
+        <div class="mini-actions">
+          <button type="button" id="toggle-search-btn" class="btn-link" onclick="toggleSearchPanel()">Search</button>
+          <button type="button" id="toggle-time-filter-btn" class="btn-link" onclick="toggleTimePanel()">Time Budget</button>
+          <button type="button" id="toggle-chore-time-btn" class="btn-link" onclick="toggleChoreTime()">Chore Time</button>
+          <button type="button" id="toggle-days-btn" class="btn-link" onclick="toggleDaysLeft()">Days Left</button>
+          <button type="button" id="hide-done-btn" class="btn-link" onclick="toggleHideDone()">Done Chores</button>
+        </div>
+        <div class="mini-actions">
+          <button type="button" class="btn-link" onclick="selectVisible(true)">Select Visible</button>
+          <button type="button" class="btn-link" onclick="selectVisible(false)">Clear</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Time Budget Filter (Below Buttons) -->
       <div id="time-filter-panel" class="filter-section hidden-panel">
         <label class="field-label">Time Budget Filter (Max Minutes per Task)</label>
         <div id="time-bar" class="chip-bar" aria-label="Filter by time budget">
@@ -582,7 +597,7 @@
         </div>
       </div>
 
-      <!-- Collapsible Search Input -->
+      <!-- Collapsible Search Input (Below Buttons) -->
       <div id="search-panel" class="search-box hidden-panel">
         <input
           type="text"
@@ -590,20 +605,6 @@
           placeholder="Search chore, room, or status..."
           oninput="renderAll()"
         />
-      </div>
-
-      <!-- Toolbar & Toggle Buttons -->
-      <div class="toolbar-row">
-        <div class="mini-actions">
-          <button type="button" id="toggle-search-btn" class="btn-link" onclick="toggleSearchPanel()">Search</button>
-          <button type="button" id="toggle-time-btn" class="btn-link" onclick="toggleTimePanel()">Time Budget</button>
-          <button type="button" id="toggle-days-btn" class="btn-link" onclick="toggleDaysLeft()">Days Left</button>
-          <button type="button" id="hide-done-btn" class="btn-link active-toggle" onclick="toggleHideDone()">Show Done Chores</button>
-        </div>
-        <div class="mini-actions">
-          <button type="button" class="btn-link" onclick="selectVisible(true)">Select Visible</button>
-          <button type="button" class="btn-link" onclick="selectVisible(false)">Clear</button>
-        </div>
       </div>
     </section>
 
@@ -640,6 +641,7 @@
     let hideDone = true; // Default to hiding done chores (showing pending only)
     let showSearch = false;
     let showTimeFilter = false;
+    let showChoreTime = false; // Default to hiding chore estimated minutes
     let showDaysLeft = false; // Default to hiding days left pills
     let recentSubmissions = [];
 
@@ -734,7 +736,9 @@
     }
 
     function renderRooms() {
-      const rooms = ['All', ...new Set(allChores.map(c => c.room))];
+      const uniqueRooms = [...new Set(allChores.map(c => c.room).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b));
+      const rooms = ['All', ...uniqueRooms];
       const bar = document.getElementById('room-bar');
       bar.innerHTML = rooms.map(room => `
         <button
@@ -767,12 +771,19 @@
     function toggleTimePanel() {
       showTimeFilter = !showTimeFilter;
       const panel = document.getElementById('time-filter-panel');
-      const btn = document.getElementById('toggle-time-btn');
+      const btn = document.getElementById('toggle-time-filter-btn');
       panel.classList.toggle('hidden-panel', !showTimeFilter);
       btn.classList.toggle('active-toggle', showTimeFilter);
       if (!showTimeFilter && maxMinutesFilter !== 0) {
         selectTimeBudget(0);
       }
+    }
+
+    function toggleChoreTime() {
+      showChoreTime = !showChoreTime;
+      const btn = document.getElementById('toggle-chore-time-btn');
+      btn.classList.toggle('active-toggle', showChoreTime);
+      renderChores();
     }
 
     function toggleDaysLeft() {
@@ -794,8 +805,8 @@
     function syncHideDoneButton() {
       const btn = document.getElementById('hide-done-btn');
       if (!btn) return;
-      btn.textContent = hideDone ? 'Show Done Chores' : 'Hide Done Chores';
-      btn.classList.toggle('active-toggle', hideDone);
+      btn.textContent = 'Done Chores';
+      btn.classList.toggle('active-toggle', !hideDone);
     }
 
     function toggleHideDone() {
@@ -848,7 +859,7 @@
               <span class="chore-name">${item.chore}</span>
             </div>
             <div class="chore-meta">
-              <span class="time-pill">${item.estMinutes}m</span>
+              ${showChoreTime ? `<span class="time-pill">${item.estMinutes}m</span>` : ''}
               ${daysLabel ? `<span class="days-pill">${daysLabel}</span>` : ''}
               <span class="status-tag tier-${rank}">${item.status}</span>
             </div>
