@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Chore & Maintenance Logger</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --header-bg: #0f172a;
+      --header-card: #1e293b;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --orange: #ea580c;
+      --orange-soft: #fff7ed;
+      --yellow: #ca8a04;
+      --yellow-soft: #fefce8;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--header-bg);
+      color: #ffffff;
+      padding: 20px 16px 24px;
+    }
+
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: #cbd5e1;
+      font-size: 0.88rem;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-counter {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .btn-ghost {
+      background: var(--header-card);
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      background: #334155;
+    }
+
+    /* Unified Context-Aware Status Bar in Header */
+    .readiness-box {
+      margin-top: 16px;
+      background: var(--header-card);
+      border: 1px solid #334155;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .readiness-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .readiness-scope {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #f8fafc;
+    }
+
+    .readiness-pct {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #34d399;
+    }
+
+    .segmented-bar {
+      display: flex;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #020617;
+      border: 1px solid #334155;
+    }
+
+    .seg-red { background: #ef4444; height: 100%; transition: width 0.3s ease; }
+    .seg-orange { background: #f97316; height: 100%; transition: width 0.3s ease; }
+    .seg-yellow { background: #eab308; height: 100%; transition: width 0.3s ease; }
+    .seg-green { background: #10b981; height: 100%; transition: width 0.3s ease; }
+
+    .tier-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-red { background: #ef4444; }
+    .dot-orange { background: #f97316; }
+    .dot-yellow { background: #eab308; }
+    .dot-green { background: #10b981; }
+
+    main {
+      padding: 20px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .controls-grid {
+        grid-template-columns: 220px 1fr;
+      }
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="date"],
+    input[type="text"] {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--subtle);
+    }
+
+    .action-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .action-btn {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .action-btn.active-complete {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: #065f46;
+    }
+
+    .action-btn.active-snooze {
+      background: var(--orange-soft);
+      border-color: var(--orange);
+      color: #9a3412;
+    }
+
+    .filter-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .chip-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--header-bg);
+      color: #ffffff;
+      border-color: var(--header-bg);
+    }
+
+    .chip.time-active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .search-box {
+      flex: 1 1 220px;
+    }
+
+    .mini-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-link {
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn-link:hover {
+      background: var(--subtle);
+    }
+
+    .btn-link.active-toggle {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .room-bars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .room-mini {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+
+    .room-mini:hover {
+      border-color: var(--border-strong);
+    }
+
+    .room-mini.active-room-card {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .room-mini-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .room-mini-track {
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .room-mini-fill {
+      height: 100%;
+      background: var(--green);
+      transition: width 0.25s ease;
+    }
+
+    .chore-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 480px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .chore-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .chore-row:hover {
+      background: var(--subtle);
+      border-color: var(--border-strong);
+    }
+
+    .chore-row.selected {
+      background: var(--primary-soft);
+      border-color: #93c5fd;
+    }
+
+    .chore-row.is-done {
+      opacity: 0.74;
+      background: var(--subtle);
+    }
+
+    .chore-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .chore-left input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .room-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .chore-name {
+      font-size: 0.92rem;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chore-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .time-pill {
+      font-size: 0.74rem;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .days-pill {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tier-1 { background: var(--red-soft); color: var(--red); }
+    .tier-2 { background: var(--orange-soft); color: var(--orange); }
+    .tier-3 { background: var(--yellow-soft); color: #854d0e; }
+    .tier-4 { background: var(--green-soft); color: var(--green); }
+
+    .submit-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-submit {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 11px 20px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .feedback {
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .feedback.ok { color: var(--green); }
+    .feedback.err { color: var(--red); }
+
+    .recent-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="header-row">
+        <div>
+          <h1>Live Chore &amp; Maintenance Logger</h1>
+          <p id="sync-status" class="subtitle">Connecting to Google Sheet...</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn-ghost" onclick="fetchLiveChores(true)">Refresh Live Sheet</button>
+          <div id="selected-counter" class="pill-counter">0 selected (0m)</div>
+        </div>
+      </div>
+
+      <!-- Unified Context-Aware Status Bar -->
+      <div class="readiness-box">
+        <div class="readiness-top">
+          <span id="scope-label" class="readiness-scope">Overall Up to Date</span>
+          <span id="score-readout" class="readiness-pct">0% (0/0 Upcoming + Done)</span>
+        </div>
+
+        <div class="segmented-bar" aria-label="Status tier breakdown bar">
+          <div id="seg-red" class="seg-red" style="width: 0%;"></div>
+          <div id="seg-orange" class="seg-orange" style="width: 0%;"></div>
+          <div id="seg-yellow" class="seg-yellow" style="width: 0%;"></div>
+          <div id="seg-green" class="seg-green" style="width: 0%;"></div>
+        </div>
+
+        <div id="tier-legend" class="tier-legend">
+          <span class="legend-item"><span class="dot dot-red"></span> Overdue: 0</span>
+          <span class="legend-item"><span class="dot dot-orange"></span> Due: 0</span>
+          <span class="legend-item"><span class="dot dot-yellow"></span> Upcoming: 0</span>
+          <span class="legend-item"><span class="dot dot-green"></span> Done: 0</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Date, Action & Filter Controls -->
+    <section class="card">
+      <div class="controls-grid">
+        <div>
+          <label class="field-label" for="date-completed">Date Completed (Blank = Today)</label>
+          <input type="date" id="date-completed" />
+        </div>
+        <div>
+          <label class="field-label">Action Type</label>
+          <div class="action-toggle" role="group" aria-label="Action Type">
+            <button
+              type="button"
+              id="btn-completed"
+              class="action-btn active-complete"
+              onclick="setActionType('Completed')"
+            >
+              Completed
+            </button>
+            <button
+              type="button"
+              id="btn-snooze"
+              class="action-btn"
+              onclick="setActionType('Skip / Snooze 1 Cycle')"
+            >
+              Skip / Snooze 1 Cycle
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Time Budget Filter -->
+      <div class="filter-section">
+        <label class="field-label">Time Budget Filter (Max Minutes per Task)</label>
+        <div id="time-bar" class="chip-bar" aria-label="Filter by time budget">
+          <button type="button" class="chip time-active" data-max="0" onclick="selectTimeBudget(0)">All Times</button>
+          <button type="button" class="chip" data-max="5" onclick="selectTimeBudget(5)">&le; 5m</button>
+          <button type="button" class="chip" data-max="10" onclick="selectTimeBudget(10)">&le; 10m</button>
+          <button type="button" class="chip" data-max="15" onclick="selectTimeBudget(15)">&le; 15m</button>
+          <button type="button" class="chip" data-max="30" onclick="selectTimeBudget(30)">&le; 30m</button>
+          <button type="button" class="chip" data-max="60" onclick="selectTimeBudget(60)">&le; 60m</button>
+        </div>
+      </div>
+
+      <!-- Room Filter -->
+      <div class="filter-section">
+        <label class="field-label">Room Filter</label>
+        <div id="room-bar" class="chip-bar" aria-label="Filter by room"></div>
+      </div>
+
+      <!-- Search & Quick Actions -->
+      <div class="toolbar-row">
+        <div class="search-box">
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Search chore, room, or status..."
+            oninput="renderAll()"
+          />
+        </div>
+        <div class="mini-actions">
+          <button type="button" id="hide-done-btn" class="btn-link" onclick="toggleHideDone()">Hide Done</button>
+          <button type="button" class="btn-link" onclick="selectVisible(true)">Select Visible</button>
+          <button type="button" class="btn-link" onclick="selectVisible(false)">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Room Up-to-Date Snapshot -->
+    <section class="card">
+      <strong style="font-size: 0.9rem;">Room Up-to-Date Snapshot (Upcoming + Done · Click a room to filter)</strong>
+      <div id="room-bars-grid" class="room-bars-grid"></div>
+    </section>
+
+    <!-- Ranked Chore Checklist -->
+    <section class="card">
+      <div id="chore-list" class="chore-list"></div>
+
+      <div class="submit-bar">
+        <div id="feedback-msg" class="feedback"></div>
+        <button type="button" id="submit-btn" class="btn-submit" onclick="handleSubmit()">
+          Log Selected Chores
+        </button>
+      </div>
+    </section>
+
+    <!-- Session Submissions -->
+    <section class="card">
+      <strong>Recent Submissions (This Session)</strong>
+      <ul id="recent-list" class="recent-list">
+        <li>No submissions logged in this session yet.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    // Paste your deployed Google Apps Script Web App (/exec) URL here
+    const WEB_APP_URL = https://script.google.com/macros/s/AKfycbznPDsGcoy-xsRlYly3toNTrwWKVFKDqV8nSeN86_f69VZpF_eM6sWvb39VTOW5w5mFHg/exec;
+
+    const FALLBACK_CHORES = [
+      { id: 'f1', room: 'Kitchen', chore: 'Prepare Meals', daysLeft: -1.0, status: 'Overdue', estMinutes: 25 },
+      { id: 'f2', room: 'Dog', chore: 'Walk', daysLeft: -2.0, status: 'Overdue', estMinutes: 30 },
+      { id: 'f3', room: 'Dog', chore: 'Brush Teeth', daysLeft: -7.0, status: 'Overdue', estMinutes: 5 },
+      { id: 'f4', room: 'Kitchen', chore: 'Clean Kitchen Counters', daysLeft: 0.0, status: 'Due', estMinutes: 10 },
+      { id: 'f5', room: 'Bedroom - Master', chore: 'Change Bedsheets', daysLeft: 1.0, status: 'Upcoming', estMinutes: 15 },
+      { id: 'f6', room: 'Kitchen', chore: 'Empty Recycling', daysLeft: 6.0, status: 'Done', estMinutes: 5 }
+    ];
+
+    let allChores = [];
+    let selectedSet = new Set();
+    let activeRoom = 'All';
+    let maxMinutesFilter = 0; // 0 = All Times
+    let actionType = 'Completed';
+    let hideDone = false;
+    let recentSubmissions = [];
+
+    function stripEmojis(str) {
+      return String(str || '').replace(/^[^\w]+/, '').trim();
+    }
+
+    function getStatusRank(statusStr) {
+      const s = stripEmojis(statusStr).toLowerCase();
+      if (s.includes('overdue')) return 1;
+      if (s.includes('due') || s.includes('attention')) return 2;
+      if (s.includes('upcoming') || s.includes('soon')) return 3;
+      return 4; // Done / No Action Needed at the bottom
+    }
+
+    function sortChoresOverdueTop(list) {
+      return [...list].sort((a, b) => {
+        const rankDiff = getStatusRank(a.status) - getStatusRank(b.status);
+        if (rankDiff !== 0) return rankDiff;
+        const aDays = typeof a.daysLeft === 'number' ? a.daysLeft : 9999;
+        const bDays = typeof b.daysLeft === 'number' ? b.daysLeft : 9999;
+        if (aDays !== bDays) return aDays - bDays;
+        return a.chore.localeCompare(b.chore);
+      });
+    }
+
+    async function fetchLiveChores(showNotice = false) {
+      const syncEl = document.getElementById('sync-status');
+      if (!WEB_APP_URL || WEB_APP_URL.includes('YOUR_APPS_SCRIPT_WEB_APP_URL')) {
+        allChores = sortChoresOverdueTop(FALLBACK_CHORES);
+        syncEl.textContent = 'Using sample preview data (set WEB_APP_URL to pull live Google Sheet rows)';
+        renderAll();
+        return;
+      }
+
+      syncEl.textContent = 'Syncing live chores from Google Sheets...';
+      try {
+        const res = await fetch(WEB_APP_URL, { method: 'GET' });
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.chores)) {
+          throw new Error(data.error || 'Invalid response from sheet');
+        }
+        const cleaned = data.chores.map(c => ({
+          ...c,
+          status: stripEmojis(c.status) || 'Overdue',
+          estMinutes: Number(c.estMinutes) || 10
+        }));
+        allChores = sortChoresOverdueTop(cleaned);
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        syncEl.textContent = `Live from Google Sheets · Updated ${timeStr} (${allChores.length} active chores)`;
+        if (showNotice) setFeedback('Synced latest chores and statuses from sheet.', 'ok');
+        renderAll();
+      } catch (err) {
+        if (allChores.length === 0) allChores = sortChoresOverdueTop(FALLBACK_CHORES);
+        syncEl.textContent = `Live sync issue (${err.message}) — showing cached/sample list`;
+        if (showNotice) setFeedback(`Could not refresh live list: ${err.message}`, 'err');
+        renderAll();
+      }
+    }
+
+    function renderStats() {
+      const scoped = activeRoom === 'All'
+        ? allChores
+        : allChores.filter(c => c.room === activeRoom);
+
+      const count = scoped.length;
+      const denom = count || 1;
+
+      const t1 = scoped.filter(c => getStatusRank(c.status) === 1).length; // Overdue
+      const t2 = scoped.filter(c => getStatusRank(c.status) === 2).length; // Due
+      const t3 = scoped.filter(c => getStatusRank(c.status) === 3).length; // Upcoming
+      const t4 = scoped.filter(c => getStatusRank(c.status) === 4).length; // Done
+
+      const upToDateCount = t3 + t4;
+      const pct = count > 0 ? Math.round((upToDateCount / count) * 100) : 0;
+
+      document.getElementById('scope-label').textContent =
+        activeRoom === 'All' ? 'Overall Up to Date' : `${activeRoom} Up to Date`;
+      document.getElementById('score-readout').textContent =
+        `${pct}% (${upToDateCount}/${count} Upcoming + Done)`;
+
+      document.getElementById('seg-red').style.width = `${(t1 / denom) * 100}%`;
+      document.getElementById('seg-orange').style.width = `${(t2 / denom) * 100}%`;
+      document.getElementById('seg-yellow').style.width = `${(t3 / denom) * 100}%`;
+      document.getElementById('seg-green').style.width = `${(t4 / denom) * 100}%`;
+
+      document.getElementById('tier-legend').innerHTML = `
+        <span class="legend-item"><span class="dot dot-red"></span> Overdue: ${t1}</span>
+        <span class="legend-item"><span class="dot dot-orange"></span> Due: ${t2}</span>
+        <span class="legend-item"><span class="dot dot-yellow"></span> Upcoming: ${t3}</span>
+        <span class="legend-item"><span class="dot dot-green"></span> Done: ${t4}</span>
+      `;
+    }
+
+    function renderRoomBars() {
+      const map = new Map();
+      allChores.forEach(c => {
+        if (!map.has(c.room)) map.set(c.room, { total: 0, upToDate: 0 });
+        const entry = map.get(c.room);
+        entry.total += 1;
+        const rank = getStatusRank(c.status);
+        if (rank === 3 || rank === 4) entry.upToDate += 1;
+      });
+
+      const grid = document.getElementById('room-bars-grid');
+      grid.innerHTML = Array.from(map.entries()).map(([room, { total, upToDate }]) => {
+        const pct = total > 0 ? Math.round((upToDate / total) * 100) : 0;
+        const isCurrent = room === activeRoom;
+        return `
+          <div class="room-mini ${isCurrent ? 'active-room-card' : ''}" onclick="selectRoom('${room.replace(/'/g, "\\'")}')">
+            <div class="room-mini-top">
+              <span>${room}</span>
+              <span>${upToDate}/${total} (${pct}%)</span>
+            </div>
+            <div class="room-mini-track">
+              <div class="room-mini-fill" style="width: ${pct}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRooms() {
+      const rooms = ['All', ...new Set(allChores.map(c => c.room))];
+      const bar = document.getElementById('room-bar');
+      bar.innerHTML = rooms.map(room => `
+        <button
+          type="button"
+          class="chip ${room === activeRoom ? 'active' : ''}"
+          onclick="selectRoom('${room.replace(/'/g, "\\'")}')"
+        >${room}</button>
+      `).join('');
+    }
+
+    function selectRoom(room) {
+      activeRoom = (activeRoom === room && room !== 'All') ? 'All' : room;
+      renderAll();
+    }
+
+    function selectTimeBudget(maxMins) {
+      maxMinutesFilter = maxMins;
+      document.querySelectorAll('#time-bar .chip').forEach(btn => {
+        const btnMax = Number(btn.getAttribute('data-max'));
+        btn.classList.toggle('time-active', btnMax === maxMinutesFilter);
+      });
+      renderChores();
+    }
+
+    function toggleHideDone() {
+      hideDone = !hideDone;
+      const btn = document.getElementById('hide-done-btn');
+      btn.classList.toggle('active-toggle', hideDone);
+      btn.textContent = hideDone ? 'Showing Pending Only' : 'Hide Done';
+      renderChores();
+    }
+
+    function getFilteredChores() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      return allChores.filter(item => {
+        const rank = getStatusRank(item.status);
+        if (hideDone && rank === 4) return false;
+        if (maxMinutesFilter > 0 && item.estMinutes > maxMinutesFilter) return false;
+        const matchesRoom = activeRoom === 'All' || item.room === activeRoom;
+        const matchesQuery = !q ||
+          item.chore.toLowerCase().includes(q) ||
+          item.room.toLowerCase().includes(q) ||
+          item.status.toLowerCase().includes(q);
+        return matchesRoom && matchesQuery;
+      });
+    }
+
+    function renderChores() {
+      const listEl = document.getElementById('chore-list');
+      const visible = getFilteredChores();
+
+      if (visible.length === 0) {
+        listEl.innerHTML = '<div style="color: var(--muted); padding: 12px;">No chores match the current filters.</div>';
+        updateSubmitLabel();
+        return;
+      }
+
+      listEl.innerHTML = visible.map(item => {
+        const isChecked = selectedSet.has(item.id);
+        const rank = getStatusRank(item.status);
+        const daysText = typeof item.daysLeft === 'number'
+          ? (item.daysLeft < 0 ? `${Math.abs(item.daysLeft)}d late` : `${item.daysLeft}d left`)
+          : '';
+
+        return `
+          <div class="chore-row ${isChecked ? 'selected' : ''} ${rank === 4 ? 'is-done' : ''}" onclick="toggleChore('${item.id}')">
+            <div class="chore-left">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleChore('${item.id}')" />
+              <span class="room-tag">${item.room}</span>
+              <span class="chore-name">${item.chore}</span>
+            </div>
+            <div class="chore-meta">
+              <span class="time-pill">${item.estMinutes}m</span>
+              ${daysText ? `<span class="days-pill">${daysText}</span>` : ''}
+              <span class="status-tag tier-${rank}">${item.status}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateSubmitLabel();
+    }
+
+    function toggleChore(id) {
+      if (selectedSet.has(id)) selectedSet.delete(id);
+      else selectedSet.add(id);
+      renderChores();
+    }
+
+    function selectVisible(select) {
+      getFilteredChores().forEach(item => {
+        if (select) selectedSet.add(item.id);
+        else selectedSet.delete(item.id);
+      });
+      renderChores();
+    }
+
+    function setActionType(nextAction) {
+      actionType = nextAction;
+      document.getElementById('btn-completed').className =
+        'action-btn' + (actionType === 'Completed' ? ' active-complete' : '');
+      document.getElementById('btn-snooze').className =
+        'action-btn' + (actionType === 'Skip / Snooze 1 Cycle' ? ' active-snooze' : '');
+      updateSubmitLabel();
+    }
+
+    function updateSubmitLabel() {
+      const selectedItems = allChores.filter(c => selectedSet.has(c.id));
+      const count = selectedItems.length;
+      const totalMins = selectedItems.reduce((sum, item) => sum + (item.estMinutes || 0), 0);
+
+      document.getElementById('selected-counter').textContent = `${count} selected (${totalMins}m)`;
+      const btn = document.getElementById('submit-btn');
+      btn.textContent = actionType === 'Completed'
+        ? `Log ${count || ''} Completed`
+        : `Snooze ${count || ''} (1 Cycle)`;
+    }
+
+    function setFeedback(text, type) {
+      const el = document.getElementById('feedback-msg');
+      el.textContent = text;
+      el.className = `feedback ${type || ''}`;
+    }
+
+    async function handleSubmit() {
+      if (selectedSet.size === 0) {
+        setFeedback('Select at least one chore first.', 'err');
+        return;
+      }
+      if (!WEB_APP_URL || WEB_APP_URL.includes('YOUR_APPS_SCRIPT_WEB_APP_URL')) {
+        setFeedback('Set WEB_APP_URL before submitting.', 'err');
+        return;
+      }
+
+      const chosen = allChores.filter(c => selectedSet.has(c.id));
+      const dateCompleted = document.getElementById('date-completed').value;
+      const submitBtn = document.getElementById('submit-btn');
+
+      submitBtn.disabled = true;
+      setFeedback('Sending to Google Sheets...', '');
+
+      try {
+        await fetch(WEB_APP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            chores: chosen.map(c => `[${c.room}] ${c.chore} - ${c.status}`),
+            actionType,
+            dateCompleted
+          })
+        });
+
+        recentSubmissions.unshift(
+          `${dateCompleted || 'Today'} · ${actionType} · ${chosen.map(c => `[${c.room}] ${c.chore}`).join(', ')}`
+        );
+        renderRecent();
+
+        selectedSet.clear();
+        document.getElementById('date-completed').value = '';
+        setFeedback(`Sent ${chosen.length} item(s). Refreshing live statuses...`, 'ok');
+
+        setTimeout(() => fetchLiveChores(false), 1800);
+      } catch (err) {
+        setFeedback(`Failed to send: ${err.message}`, 'err');
+      } finally {
+        submitBtn.disabled = false;
+        updateSubmitLabel();
+      }
+    }
+
+    function renderRecent() {
+      const ul = document.getElementById('recent-list');
+      ul.innerHTML = recentSubmissions.slice(0, 8).map(entry => `<li>${entry}</li>`).join('');
+    }
+
+    function renderAll() {
+      renderStats();
+      renderRooms();
+      renderRoomBars();
+      renderChores();
+    }
+
+    fetchLiveChores(false);
+  </script>
+</body>
+</html>
