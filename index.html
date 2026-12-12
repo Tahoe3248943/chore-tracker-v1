@@ -104,7 +104,7 @@
       background: #334155;
     }
 
-    /* Unified Context-Aware Status Bar in Header */
+    /* Unified Status Bar in Header */
     .readiness-box {
       margin-top: 16px;
       background: var(--header-card);
@@ -508,11 +508,11 @@
         </div>
       </div>
 
-      <!-- Unified Context-Aware Status Bar (Green -> Yellow -> Orange -> Red) -->
+      <!-- Overall Status Bar (Green -> Yellow -> Orange -> Red) -->
       <div class="readiness-box">
         <div class="readiness-top">
           <span id="scope-label" class="readiness-scope">Status</span>
-          <span id="score-readout" class="readiness-pct">0% Completed</span>
+          <span id="score-readout" class="readiness-pct">0.0% Completed</span>
         </div>
 
         <div class="segmented-bar" aria-label="Status tier breakdown bar">
@@ -835,6 +835,7 @@
     function renderChores() {
       const listEl = document.getElementById('chore-list');
       const visible = getFilteredChores();
+      const showRoomPill = activeRoom === 'All';
 
       if (visible.length === 0) {
         listEl.innerHTML = '<div style="color: var(--muted); padding: 12px;">No chores to display.</div>';
@@ -851,7 +852,7 @@
           <div class="chore-row ${isChecked ? 'selected' : ''} ${rank === 4 ? 'is-done' : ''}" onclick="toggleChore('${item.id}')">
             <div class="chore-left">
               <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleChore('${item.id}')" />
-              <span class="room-tag">${item.room}</span>
+              ${showRoomPill ? `<span class="room-tag">${item.room}</span>` : ''}
               <span class="chore-name">${item.chore}</span>
             </div>
             <div class="chore-meta">
