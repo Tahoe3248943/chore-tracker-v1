@@ -639,8 +639,8 @@
         <label class="field-label">Priority Filter (1 = Highest Priority)</label>
         <div id="priority-bar" class="chip-bar" aria-label="Filter by priority">
           <button type="button" class="chip priority-active" data-priority="all" onclick="selectPriorityFilter('all')">All Priorities</button>
-          <button type="button" class="chip" data-priority="1" onclick="selectPriorityFilter('1')">Priority 1</button>
-          <button type="button" class="chip" data-priority="gte2" onclick="selectPriorityFilter('gte2')">Priority &ge; 2</button>
+          <button type="button" class="chip" data-priority="1" onclick="selectPriorityFilter('1')">P1</button>
+          <button type="button" class="chip" data-priority="p1_p2" onclick="selectPriorityFilter('p1_p2')">P1–P2</button>
         </div>
       </div>
 
@@ -684,7 +684,7 @@
     let selectedSet = new Set();
     let selectedRooms = new Set(); // Empty set = All rooms
     let maxMinutesFilter = 0; // 0 = All Times
-    let priorityFilter = 'all'; // 'all' | '1' | 'gte2'
+    let priorityFilter = 'all'; // 'all' | '1' | 'p1_p2'
     let actionType = 'Completed';
     let hideDone = true; // Default to hiding done chores (showing pending only)
     let showSearch = false;
@@ -950,7 +950,7 @@
         if (hideDone && rank === 4) return false;
         if (maxMinutesFilter > 0 && item.estMinutes > maxMinutesFilter) return false;
         if (priorityFilter === '1' && prio !== 1) return false;
-        if (priorityFilter === 'gte2' && prio < 2) return false;
+        if (priorityFilter === 'p1_p2' && prio > 2) return false;
 
         const matchesRoom = selectedRooms.size === 0 || selectedRooms.has(item.room);
         const matchesQuery = !q ||
