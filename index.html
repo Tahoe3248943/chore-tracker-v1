@@ -287,7 +287,8 @@
       border-color: var(--header-bg);
     }
 
-    .chip.time-active {
+    .chip.time-active,
+    .chip.priority-active {
       background: var(--primary);
       color: #ffffff;
       border-color: var(--primary);
@@ -421,6 +422,30 @@
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
+    }
+
+    .priority-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .priority-pill.p-1 {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .priority-pill.p-2 {
+      background: var(--yellow-soft);
+      color: #854d0e;
+    }
+
+    .priority-pill.p-3 {
+      background: var(--subtle);
+      border: 1px solid var(--border-strong);
+      color: var(--muted);
     }
 
     .time-pill {
@@ -584,6 +609,8 @@
         <div class="mini-actions">
           <button type="button" id="toggle-search-btn" class="btn-link" onclick="toggleSearchPanel()">Search</button>
           <button type="button" id="toggle-time-filter-btn" class="btn-link" onclick="toggleTimePanel()">Time Budget</button>
+          <button type="button" id="toggle-priority-filter-btn" class="btn-link" onclick="togglePriorityPanel()">Priority Filter</button>
+          <button type="button" id="toggle-priority-pill-btn" class="btn-link" onclick="togglePriorityPills()">Priority</button>
           <button type="button" id="toggle-chore-time-btn" class="btn-link" onclick="toggleChoreTime()">Chore Time</button>
           <button type="button" id="toggle-days-btn" class="btn-link" onclick="toggleDaysLeft()">Days Left</button>
           <button type="button" id="hide-done-btn" class="btn-link" onclick="toggleHideDone()">Done Chores</button>
@@ -604,6 +631,16 @@
           <button type="button" class="chip" data-max="15" onclick="selectTimeBudget(15)">&le; 15m</button>
           <button type="button" class="chip" data-max="30" onclick="selectTimeBudget(30)">&le; 30m</button>
           <button type="button" class="chip" data-max="60" onclick="selectTimeBudget(60)">&le; 60m</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Priority Filter (Below Buttons) -->
+      <div id="priority-filter-panel" class="filter-section hidden-panel">
+        <label class="field-label">Priority Filter (1 = Highest Priority)</label>
+        <div id="priority-bar" class="chip-bar" aria-label="Filter by priority">
+          <button type="button" class="chip priority-active" data-priority="all" onclick="selectPriorityFilter('all')">All Priorities</button>
+          <button type="button" class="chip" data-priority="1" onclick="selectPriorityFilter('1')">Priority 1</button>
+          <button type="button" class="chip" data-priority="gte2" onclick="selectPriorityFilter('gte2')">Priority &ge; 2</button>
         </div>
       </div>
 
@@ -647,16 +684,25 @@
     let selectedSet = new Set();
     let selectedRooms = new Set(); // Empty set = All rooms
     let maxMinutesFilter = 0; // 0 = All Times
+    let priorityFilter = 'all'; // 'all' | '1' | 'gte2'
     let actionType = 'Completed';
     let hideDone = true; // Default to hiding done chores (showing pending only)
     let showSearch = false;
     let showTimeFilter = false;
+    let showPriorityFilter = false;
+    let showPriorityPills = false; // Default to hiding priority pills on chore rows
     let showChoreTime = false; // Default to hiding chore estimated minutes
     let showDaysLeft = false; // Default to hiding days left pills
     let recentSubmissions = [];
 
     function stripEmojis(str) {
       return String(str || '').replace(/^[^\w]+/, '').trim();
+    }
+
+    function normalizePriority(rawPriority) {
+      const n = Number(rawPriority);
+      if (n === 1 || n === 2 || n === 3) return n;
+      return 2; // Default to 2 if missing or blank
     }
 
     function getStatusRank(statusStr) {
@@ -667,6 +713,20 @@
       return 4; // Done / No Action Needed at the bottom
     }
 
+    // Combined urgency + priority score within a room:
+    // 1 = Overdue P1, 2 = Due P1, 3 = Overdue P2, 4 = Due P2,
+    // 5 = Overdue P3, 6 = Due P3, 7 = Upcoming P1, 8 = Upcoming P2,
+    // 9 = Upcoming P3, 10 = Done
+    function getUrgencyPriorityScore(item) {
+      const rank = getStatusRank(item.status);
+      const prio = normalizePriority(item.priority);
+
+      if (rank === 4) return 10;
+      if (rank === 1) return (prio - 1) * 2 + 1; // Overdue P1=1, P2=3, P3=5
+      if (rank === 2) return (prio - 1) * 2 + 2; // Due P1=2, P2=4, P3=6
+      return 6 + prio; // Upcoming P1=7, P2=8, P3=9
+    }
+
     function getItemInterval(item) {
       if (typeof item.interval === 'number' && !Number.isNaN(item.interval)) return item.interval;
       if (typeof item.targetInterval === 'number' && !Number.isNaN(item.targetInterval)) return item.targetInterval;
@@ -674,7 +734,7 @@
       return 0;
     }
 
-    // Matches Google Form sort: 1. Room (A-Z), 2. Status urgency, 3. Interval (ascending)
+    // Sort: 1. Room (A-Z), 2. Combined Urgency + Priority, 3. Interval (ascending), 4. Chore Name
     function sortChoresFormStyle(list) {
       return [...list].sort((a, b) => {
         const roomA = String(a.room || '');
@@ -682,8 +742,8 @@
         const roomDiff = roomA.localeCompare(roomB);
         if (roomDiff !== 0) return roomDiff;
 
-        const rankDiff = getStatusRank(a.status) - getStatusRank(b.status);
-        if (rankDiff !== 0) return rankDiff;
+        const scoreDiff = getUrgencyPriorityScore(a) - getUrgencyPriorityScore(b);
+        if (scoreDiff !== 0) return scoreDiff;
 
         const intDiff = getItemInterval(a) - getItemInterval(b);
         if (intDiff !== 0) return intDiff;
@@ -711,7 +771,8 @@
         const cleaned = data.chores.map(c => ({
           ...c,
           status: stripEmojis(c.status) || 'Overdue',
-          estMinutes: Number(c.estMinutes) || 10
+          estMinutes: Number(c.estMinutes) || 10,
+          priority: normalizePriority(c.priority)
         }));
         allChores = sortChoresFormStyle(cleaned);
         const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -817,6 +878,24 @@
       }
     }
 
+    function togglePriorityPanel() {
+      showPriorityFilter = !showPriorityFilter;
+      const panel = document.getElementById('priority-filter-panel');
+      const btn = document.getElementById('toggle-priority-filter-btn');
+      panel.classList.toggle('hidden-panel', !showPriorityFilter);
+      btn.classList.toggle('active-toggle', showPriorityFilter);
+      if (!showPriorityFilter && priorityFilter !== 'all') {
+        selectPriorityFilter('all');
+      }
+    }
+
+    function togglePriorityPills() {
+      showPriorityPills = !showPriorityPills;
+      const btn = document.getElementById('toggle-priority-pill-btn');
+      btn.classList.toggle('active-toggle', showPriorityPills);
+      renderChores();
+    }
+
     function toggleChoreTime() {
       showChoreTime = !showChoreTime;
       const btn = document.getElementById('toggle-chore-time-btn');
@@ -840,6 +919,15 @@
       renderChores();
     }
 
+    function selectPriorityFilter(nextPriority) {
+      priorityFilter = nextPriority;
+      document.querySelectorAll('#priority-bar .chip').forEach(btn => {
+        const val = btn.getAttribute('data-priority');
+        btn.classList.toggle('priority-active', val === priorityFilter);
+      });
+      renderChores();
+    }
+
     function syncHideDoneButton() {
       const btn = document.getElementById('hide-done-btn');
       if (!btn) return;
@@ -857,8 +945,13 @@
       const q = showSearch ? document.getElementById('search-input').value.trim().toLowerCase() : '';
       return allChores.filter(item => {
         const rank = getStatusRank(item.status);
+        const prio = normalizePriority(item.priority);
+
         if (hideDone && rank === 4) return false;
         if (maxMinutesFilter > 0 && item.estMinutes > maxMinutesFilter) return false;
+        if (priorityFilter === '1' && prio !== 1) return false;
+        if (priorityFilter === 'gte2' && prio < 2) return false;
+
         const matchesRoom = selectedRooms.size === 0 || selectedRooms.has(item.room);
         const matchesQuery = !q ||
           item.chore.toLowerCase().includes(q) ||
@@ -877,6 +970,7 @@
     function renderChoreRow(item) {
       const isChecked = selectedSet.has(item.id);
       const rank = getStatusRank(item.status);
+      const prio = normalizePriority(item.priority);
       const daysLabel = showDaysLeft ? formatDaysLeft(item.daysLeft) : '';
 
       return `
@@ -886,6 +980,7 @@
             <span class="chore-name">${item.chore}</span>
           </div>
           <div class="chore-meta">
+            ${showPriorityPills ? `<span class="priority-pill p-${prio}">P${prio}</span>` : ''}
             ${showChoreTime ? `<span class="time-pill">${item.estMinutes}m</span>` : ''}
             ${daysLabel ? `<span class="days-pill">${daysLabel}</span>` : ''}
             <span class="status-tag tier-${rank}">${item.status}</span>
