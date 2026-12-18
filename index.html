@@ -1027,7 +1027,8 @@
 
       // Show room headers whenever more than one actual room is visible
       const distinctRooms = new Set(sortedVisible.map(item => item.room || 'Other'));
-      const useRoomHeaders = distinctRooms.size > 1;
+      const selectedIsGroup = [...selectedRooms].some(name => Object.prototype.hasOwnProperty.call(ROOM_GROUPS, name));
+      const useRoomHeaders = distinctRooms.size > 1 || selectedIsGroup;
 
       if (!useRoomHeaders) {
         listEl.innerHTML = sortedVisible.map(renderChoreRow).join('');
