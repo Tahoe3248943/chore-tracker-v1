@@ -752,7 +752,8 @@
       });
     }
 
-    async function fetchLiveChores(showNotice = false) {
+    async function fetchLiveChores(noticeMode = false) {
+      // noticeMode: false | true | 'after_submit'
       const syncEl = document.getElementById('sync-status');
       if (!WEB_APP_URL || WEB_APP_URL.includes('YOUR_APPS_SCRIPT_WEB_APP_URL')) {
         allChores = [];
@@ -760,7 +761,7 @@
         renderAll();
         return;
       }
-
+    
       syncEl.textContent = 'Syncing live chores from Google Sheets...';
       try {
         const res = await fetch(WEB_APP_URL, { method: 'GET' });
@@ -777,11 +778,18 @@
         allChores = sortChoresFormStyle(cleaned);
         const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         syncEl.textContent = `Live from Google Sheets · Updated ${timeStr} (${allChores.length} active chores)`;
-        if (showNotice) setFeedback('Synced latest chores and statuses from sheet.', 'ok');
+    
+        if (noticeMode === true) {
+          setFeedback('Synced latest chores and statuses from sheet.', 'ok');
+        } else if (noticeMode === 'after_submit') {
+          setFeedback(`Logged & refreshed live statuses at ${timeStr}.`, 'ok');
+        }
         renderAll();
       } catch (err) {
         syncEl.textContent = `Live sync issue (${err.message})`;
-        if (showNotice) setFeedback(`Could not refresh live list: ${err.message}`, 'err');
+        if (noticeMode === true || noticeMode === 'after_submit') {
+          setFeedback(`Could not refresh live list: ${err.message}`, 'err');
+        }
         renderAll();
       }
     }
@@ -1102,7 +1110,7 @@
         document.getElementById('date-completed').value = '';
         setFeedback(`Sent ${chosen.length} item(s). Refreshing live statuses...`, 'ok');
 
-        setTimeout(() => fetchLiveChores(false), 1800);
+        setTimeout(() => fetchLiveChores('after_submit'), 1800);
       } catch (err) {
         setFeedback(`Failed to send: ${err.message}`, 'err');
       } finally {
