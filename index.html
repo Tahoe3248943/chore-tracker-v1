@@ -680,9 +680,27 @@
     // Paste your deployed Google Apps Script Web App (/exec) URL here
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbznPDsGcoy-xsRlYly3toNTrwWKVFKDqV8nSeN86_f69VZpF_eM6sWvb39VTOW5w5mFHg/exec';
 
+    const ROOM_GROUPS = {
+      'Bathrooms': ['Bathroom - Downstairs', 'Bathroom - Upstairs', 'Bathrooms'],
+      'Bedrooms': ['Bedroom - Guest', 'Bedroom - Master', 'Bedrooms'],
+      'Hallways': ['Hallway - Back', 'Hallway - Upstairs'],
+      'Porches': ['Back Patio', 'Back Porch', 'Front Porch'],
+      'Primary Rooms': ['Dining Room', 'Foyer', 'Living Room', 'Piano Room'],
+      'Secondary Rooms': ['Office', 'Rec Room', 'Rory Room'],
+      'Stairs': ['Stairs - Back', 'Stairs - Basement', 'Stairs - Front', 'Stairs - Third Floor'],
+      'Vehicles': ['Vehicle - Chevrolet', 'Vehicle - Subaru']
+    };
+
+    function getRoomGroup(room) {
+      for (const [groupName, members] of Object.entries(ROOM_GROUPS)) {
+        if (members.includes(room)) return groupName;
+      }
+      return room || 'Other';
+    }
+
     let allChores = [];
     let selectedSet = new Set();
-    let selectedRooms = new Set(); // Empty set = All rooms
+    let selectedRooms = new Set(); // Stores selected room groups; empty set = All
     let maxMinutesFilter = 0; // 0 = All Times
     let priorityFilter = 'all'; // 'all' | '1' | 'p1_p2'
     let actionType = 'Completed';
@@ -761,7 +779,7 @@
         renderAll();
         return;
       }
-    
+
       syncEl.textContent = 'Syncing live chores from Google Sheets...';
       try {
         const res = await fetch(WEB_APP_URL, { method: 'GET' });
@@ -778,7 +796,7 @@
         allChores = sortChoresFormStyle(cleaned);
         const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         syncEl.textContent = `Live from Google Sheets · Updated ${timeStr} (${allChores.length} active chores)`;
-    
+
         if (noticeMode === true) {
           setFeedback('Synced latest chores and statuses from sheet.', 'ok');
         } else if (noticeMode === 'after_submit') {
@@ -825,7 +843,7 @@
     }
 
     function renderRooms() {
-      const uniqueRooms = [...new Set(allChores.map(c => c.room).filter(Boolean))]
+      const groups = [...new Set(allChores.map(c => getRoomGroup(c.room)).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b));
       const allActive = selectedRooms.size === 0;
       const bar = document.getElementById('room-bar');
@@ -838,24 +856,24 @@
         >All</button>
       `;
 
-      const roomChips = uniqueRooms.map(room => `
+      const groupChips = groups.map(group => `
         <button
           type="button"
-          class="chip ${selectedRooms.has(room) ? 'active' : ''}"
-          onclick="selectRoom('${room.replace(/'/g, "\\'")}')"
-        >${room}</button>
+          class="chip ${selectedRooms.has(group) ? 'active' : ''}"
+          onclick="selectRoom('${group.replace(/'/g, "\\'")}')"
+        >${group}</button>
       `).join('');
 
-      bar.innerHTML = allChip + roomChips;
+      bar.innerHTML = allChip + groupChips;
     }
 
-    function selectRoom(room) {
-      if (room === 'All') {
+    function selectRoom(group) {
+      if (group === 'All') {
         selectedRooms.clear();
-      } else if (selectedRooms.has(room)) {
-        selectedRooms.delete(room);
+      } else if (selectedRooms.has(group)) {
+        selectedRooms.delete(group);
       } else {
-        selectedRooms.add(room);
+        selectedRooms.add(group);
       }
       renderRooms();
       renderChores();
@@ -960,7 +978,7 @@
         if (priorityFilter === '1' && prio !== 1) return false;
         if (priorityFilter === 'p1_p2' && prio > 2) return false;
 
-        const matchesRoom = selectedRooms.size === 0 || selectedRooms.has(item.room);
+        const matchesRoom = selectedRooms.size === 0 || selectedRooms.has(getRoomGroup(item.room));
         const matchesQuery = !q ||
           item.chore.toLowerCase().includes(q) ||
           item.room.toLowerCase().includes(q) ||
@@ -1007,8 +1025,9 @@
         return;
       }
 
-      // Show room headers when All rooms or 2+ rooms are selected; omit when a single room is selected
-      const useRoomHeaders = selectedRooms.size !== 1;
+      // Show room headers whenever more than one actual room is visible
+      const distinctRooms = new Set(sortedVisible.map(item => item.room || 'Other'));
+      const useRoomHeaders = distinctRooms.size > 1;
 
       if (!useRoomHeaders) {
         listEl.innerHTML = sortedVisible.map(renderChoreRow).join('');
